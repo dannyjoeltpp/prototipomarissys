@@ -4,8 +4,14 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const basePath = process.env.BASE_PATH
+    ? `${process.env.BASE_PATH.replace(/\/$/, '')}/`
+    : process.env.GITHUB_ACTIONS === 'true'
+      ? './'
+      : '/';
+
   return {
-    base: process.env.GITHUB_ACTIONS === 'true' ? './' : '/',
+    base: basePath,
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
