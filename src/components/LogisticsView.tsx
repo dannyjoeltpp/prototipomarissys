@@ -1,20 +1,14 @@
-import React, { useState } from 'react';
-import { 
-  Truck, 
-  MapPin, 
-  Clock, 
-  CheckCircle2, 
-  FileText, 
-  Search, 
-  Plus, 
-  Radio, 
-  AlertTriangle,
-  Building2
+import React, { useState, useEffect } from 'react';
+import {
+  MapPin,
+  CheckCircle2,
+  Truck,
+  PackageCheck
 } from 'lucide-react';
 
 interface TransportTrip {
   id: string;
-  greNumber: string; // Guía de Remisión Electrónica
+  greNumber: string;
   plateNumber: string;
   driverName: string;
   driverDni: string;
@@ -24,15 +18,18 @@ interface TransportTrip {
   cargoDescription: string;
   containerNumber: string;
   departureTime: string;
-  status: 'en_ruta' | 'entregado' | 'programado' | 'sin_senal';
+  status: 'en_ruta' | 'entregado' | 'programado';
   lastGpsUpdate: string;
   currentRoad: string;
 }
 
-export const LogisticsView: React.FC = () => {
-  const [subTab, setSubTab] = useState<'viajes' | 'vehiculos' | 'almacenes'>('viajes');
+interface LogisticsViewProps {
+  activeSubSection?: string;
+}
 
-  const trips: TransportTrip[] = [
+export const LogisticsView: React.FC<LogisticsViewProps> = ({ activeSubSection }) => {
+  const [subTab, setSubTab] = useState<'transporte' | 'despachos' | 'almacenes'>('transporte');
+  const [trips, setTrips] = useState<TransportTrip[]>([
     {
       id: 'viaje-01',
       greNumber: 'GRE T001-000491',
@@ -47,7 +44,7 @@ export const LogisticsView: React.FC = () => {
       departureTime: '2026-11-04T11:15:00',
       status: 'en_ruta',
       lastGpsUpdate: 'Hace 4 min',
-      currentRoad: 'Av. Néstor Gambetta Km 6.5 (Velocidad: 42 km/h)'
+      currentRoad: 'Av. Néstor Gambetta Km 6.5 (42 km/h)'
     },
     {
       id: 'viaje-02',
@@ -78,188 +75,218 @@ export const LogisticsView: React.FC = () => {
       containerNumber: 'MSCU9901482',
       departureTime: '2026-11-03T18:00:00',
       status: 'entregado',
-      lastGpsUpdate: '2026-11-03T23:05:00',
+      lastGpsUpdate: '2026-11-03 23:05',
       currentRoad: 'Entregado en balanza portuaria'
     }
-  ];
+  ]);
+
+  useEffect(() => {
+    if (activeSubSection === 'transporte' || activeSubSection === 'despachos' || activeSubSection === 'almacenes') {
+      setSubTab(activeSubSection);
+    }
+  }, [activeSubSection]);
+
+  const handleConfirmDelivery = (tripId: string) => {
+    setTrips(prev =>
+      prev.map(t =>
+        t.id === tripId
+          ? { ...t, status: 'entregado', currentRoad: 'Recepción confirmada por consignatario', lastGpsUpdate: 'Ahora' }
+          : t
+      )
+    );
+  };
 
   return (
     <div className="space-y-6">
-      
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-line">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>Logística y Transporte</span>
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span>07. Logística y Transporte</span>
             <span aria-hidden="true">·</span>
-            <span>MTC / Guía de Remisión Electrónica SUNAT (GRE)</span>
+            <span>Transporte Terrestre, Despachos y Almacenes (MTC / GRE SUNAT)</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white mt-1 font-display">
-            Transporte Terrestre, Guías GRE y Seguimiento GPS
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-1 font-display">
+            Transporte Terrestre, Despachos y Control de Almacenes
           </h1>
         </div>
 
-        {/* Sub-tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-lg self-start md:self-auto">
-          <button
-            onClick={() => setSubTab('viajes')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'viajes' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Viajes en Ruta ({trips.filter(t => t.status === 'en_ruta').length})
-          </button>
-          <button
-            onClick={() => setSubTab('vehiculos')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'vehiculos' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Flota Habilitada MTC
-          </button>
-          <button
-            onClick={() => setSubTab('almacenes')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'almacenes' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Almacenes & Depósitos
-          </button>
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-alt border border-line rounded-lg self-start md:self-auto">
+          {[
+            { id: 'transporte', label: 'Transporte Terrestre' },
+            { id: 'despachos', label: 'Despachos y Entregas' },
+            { id: 'almacenes', label: 'Almacenes' }
+          ].map(t => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id as any)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                subTab === t.id ? 'bg-accent text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* SUBTAB 1: VIAJES EN RUTA */}
-      {subTab === 'viajes' && (
-        <div className="space-y-4">
+      {/* SUBTAB 1: TRANSPORTE TERRESTRE (Viajes + Vehículos + GPS) */}
+      {subTab === 'transporte' && (
+        <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4">
-            {trips.map((trip) => {
-              const isEnRuta = trip.status === 'en_ruta';
-
-              return (
-                <div key={trip.id} className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold font-mono text-white text-base">{trip.greNumber}</span>
-                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
-                          Placa: {trip.plateNumber}
-                        </span>
-                        <span className="text-slate-400 font-mono">Contenedor: {trip.containerNumber}</span>
-                      </div>
-                      <div className="text-slate-300 mt-1">
-                        Conductor: <strong>{trip.driverName}</strong> (DNI: {trip.driverDni}) · {trip.carrierName}
-                      </div>
+            {trips.map((trip) => (
+              <div key={trip.id} className="p-4 rounded-xl bg-surface border border-line space-y-3 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold font-mono text-ink text-base">{trip.greNumber}</span>
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-surface-alt border border-line text-accent-ink">
+                        Placa: {trip.plateNumber}
+                      </span>
+                      <span className="text-ink-muted font-mono">Contenedor: {trip.containerNumber}</span>
                     </div>
-
-                    <div className="flex items-center gap-2 self-start sm:self-auto">
-                      {isEnRuta ? (
-                        <span className="px-2.5 py-1 rounded-md bg-cyan-950 text-cyan-300 border border-cyan-800 text-xs font-semibold flex items-center gap-1.5">
-                          <Radio className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-                          <span>En Ruta GPS</span>
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-1 rounded-md bg-emerald-950 text-emerald-300 border border-emerald-800 text-xs font-semibold flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Entregado Conforme</span>
-                        </span>
-                      )}
+                    <div className="text-ink-secondary mt-1">
+                      Conductor: <strong className="text-ink">{trip.driverName}</strong> (DNI: {trip.driverDni}) · {trip.carrierName}
                     </div>
                   </div>
 
-                  {/* Route & GPS */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-950 border border-slate-800">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block uppercase font-mono">Origen & Destino</span>
-                      <div className="font-medium text-slate-200 mt-0.5">{trip.origin}</div>
-                      <div className="text-slate-400 mt-0.5 flex items-center gap-1">
-                        <span>Hacia:</span>
-                        <span className="text-cyan-300 font-semibold">{trip.destination}</span>
-                      </div>
-                    </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border self-start sm:self-auto ${
+                      trip.status === 'en_ruta'
+                        ? 'bg-accent-soft text-accent-ink border-accent-border'
+                        : 'bg-ok-bg text-ok-ink border-ok-border'
+                    }`}
+                  >
+                    {trip.status === 'en_ruta' ? 'En Ruta GPS' : 'Entregado Conforme'}
+                  </span>
+                </div>
 
-                    <div>
-                      <span className="text-[10px] text-slate-400 block uppercase font-mono">Posicionamiento Satelital GPS</span>
-                      <div className="font-medium text-emerald-400 mt-0.5 flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5" />
-                        <span>{trip.currentRoad}</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5 font-mono">
-                        Última señal: {trip.lastGpsUpdate}
-                      </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-inset border border-line">
+                  <div>
+                    <span className="text-[11px] text-ink-muted block">Origen y Destino</span>
+                    <div className="font-medium text-ink mt-0.5">{trip.origin}</div>
+                    <div className="text-ink-muted mt-0.5">
+                      Hacia: <span className="text-accent-ink font-semibold">{trip.destination}</span>
                     </div>
                   </div>
-
-                  <div className="text-[11px] text-slate-400 flex justify-between items-center pt-1">
-                    <span>Mercancía amparada: {trip.cargoDescription}</span>
-                    <span className="text-slate-400 font-mono">Salida: {new Date(trip.departureTime).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</span>
+                  <div>
+                    <span className="text-[11px] text-ink-muted block">Seguimiento Satelital GPS</span>
+                    <div className="font-medium text-ok-ink mt-0.5 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{trip.currentRoad}</span>
+                    </div>
+                    <div className="text-[11px] text-ink-muted mt-0.5 font-mono">Última señal: {trip.lastGpsUpdate}</div>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="text-[11px] text-ink-muted flex justify-between items-center pt-1">
+                  <span>Mercancía: {trip.cargoDescription}</span>
+                  <span className="font-mono tabular-nums">Salida: {new Date(trip.departureTime).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-sm font-bold text-ink font-display flex items-center gap-2">
+              <Truck className="w-4 h-4 text-accent-ink" />
+              <span>Control de Vehículos Habilitados MTC</span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              {[
+                { plate: 'D3E-892', status: 'En Ruta', model: 'Tractocamión Volvo FH 460 6x4', cert: 'Revisión Técnica vigente Sep 2027', mtc: '1502941-LIMA' },
+                { plate: 'B8K-710', status: 'En Ruta', model: 'Semirremolque Plataforma 3 Ejes', cert: 'Permiso Especial Sobredimensionado', mtc: '1849102-CALLAO' },
+                { plate: 'A1M-902', status: 'Disponible', model: 'Tractocamión Scania R500 Genset Reefer', cert: 'Habilitación Sanitaria SENASA', mtc: '1948102-LIMA' }
+              ].map(v => (
+                <div key={v.plate} className="p-4 rounded-xl bg-surface border border-line space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="font-mono font-bold text-ink text-base">{v.plate}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded border font-medium ${
+                      v.status === 'Disponible' ? 'bg-ok-bg text-ok-ink border-ok-border' : 'bg-accent-soft text-accent-ink border-accent-border'
+                    }`}>
+                      {v.status}
+                    </span>
+                  </div>
+                  <div className="text-ink font-medium">{v.model}</div>
+                  <div className="text-ink-muted">{v.cert}</div>
+                  <div className="text-ink-muted font-mono text-[11px]">Tarjeta MTC: {v.mtc}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* SUBTAB 2: VEHÍCULOS */}
-      {subTab === 'vehiculos' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="font-mono font-bold text-white text-base">D3E-892</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">Disponible</span>
+      {/* SUBTAB 2: DESPACHOS (Programación, Control de Entregas, Confirmación de Recepción) */}
+      {subTab === 'despachos' && (
+        <div className="rounded-xl bg-surface border border-line divide-y divide-line">
+          {trips.map(t => (
+            <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <div className="flex items-center gap-2">
+                  <PackageCheck className="w-4 h-4 text-accent-ink" />
+                  <span className="font-bold text-ink">{t.destination}</span>
+                  <span className="font-mono text-ink-muted">{t.greNumber}</span>
+                </div>
+                <div className="text-ink-muted mt-1">
+                  Contenedor <span className="font-mono text-ink">{t.containerNumber}</span> · {t.cargoDescription}
+                </div>
+              </div>
+              <div>
+                {t.status === 'entregado' ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ok-bg border border-ok-border text-ok-ink font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Recepción Confirmada
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmDelivery(t.id)}
+                    className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white font-semibold transition-colors"
+                  >
+                    Confirmar Recepción
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="text-slate-300">Tractocamión Volvo FH 460 6x4</div>
-            <div className="text-slate-400">Revisión Técnica: Vigente hasta Sep 2027</div>
-            <div className="text-slate-400 font-mono text-[11px]">Tarjeta MTC: 1502941-LIMA</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="font-mono font-bold text-white text-base">B8K-710</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">En Viaje</span>
-            </div>
-            <div className="text-slate-300">Semirremolque Plataforma 3 Ejes (Cama Baja)</div>
-            <div className="text-slate-400">Permiso Especial MTC: Sobredimensionado</div>
-            <div className="text-slate-400 font-mono text-[11px]">Tarjeta MTC: 1849102-CALLAO</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="font-mono font-bold text-white text-base">A1M-902</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">Disponible</span>
-            </div>
-            <div className="text-slate-300">Tractocamión Scania R500 Genset Reefer</div>
-            <div className="text-slate-400">Habilitación Sanitaria SENASA para Perecibles</div>
-            <div className="text-slate-400 font-mono text-[11px]">Tarjeta MTC: 1948102-LIMA</div>
-          </div>
+          ))}
         </div>
       )}
 
-      {/* SUBTAB 3: ALMACENES */}
+      {/* SUBTAB 3: ALMACENES (Ingresos, Salidas, Inventario de Carga) */}
       {subTab === 'almacenes' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-            <h3 className="font-bold text-white text-sm">Depósito Temporal Alconsa Callao</h3>
-            <div className="text-slate-400">Av. Néstor Gambetta 1240, Callao · Código Aduanero: 3041</div>
-            <div className="text-slate-300">Capacidad: 1,800 TEUs · Racks Reefer: 120 tomas activas</div>
-            <div className="pt-2 border-t border-slate-800 flex justify-between text-slate-400 text-[11px]">
-              <span>Contenedores de agencia en custodia: <strong className="text-cyan-400">42</strong></span>
-              <span className="text-emerald-400 font-medium">Autorizado SUNAT</span>
+          {[
+            { name: 'Depósito Temporal Alconsa Callao', addr: 'Av. Néstor Gambetta 1240, Callao · Cód. Aduanero 3041', cap: 'Capacidad: 1,800 TEUs · Racks Reefer: 120 tomas activas', stock: 42, inToday: 14, outToday: 9 },
+            { name: 'Almacén Aduanero Ransa Gambetta', addr: 'Av. Gambetta Km 3.8, Callao · Cód. Aduanero 2810', cap: 'Cámara frigorífica certificada SENASA y DIGESA', stock: 18, inToday: 6, outToday: 4 }
+          ].map(w => (
+            <div key={w.name} className="p-4 rounded-xl bg-surface border border-line space-y-3">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-bold text-ink text-sm">{w.name}</h3>
+                  <div className="text-ink-muted mt-0.5">{w.addr}</div>
+                </div>
+                <span className="text-ok-ink font-medium text-[11px]">Autorizado SUNAT</span>
+              </div>
+              <div className="text-ink-secondary">{w.cap}</div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center font-mono">
+                <div className="p-2 rounded-lg bg-inset border border-line">
+                  <div className="text-[10px] text-ink-muted font-sans">Ingresos hoy</div>
+                  <div className="font-bold text-ok-ink">+{w.inToday}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-inset border border-line">
+                  <div className="text-[10px] text-ink-muted font-sans">Salidas hoy</div>
+                  <div className="font-bold text-warn-ink">-{w.outToday}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-inset border border-line">
+                  <div className="text-[10px] text-ink-muted font-sans">Inventario</div>
+                  <div className="font-bold text-accent-ink">{w.stock} ctrs</div>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-            <h3 className="font-bold text-white text-sm">Almacén Aduanero Ransa Gambetta</h3>
-            <div className="text-slate-400">Av. Gambetta Km 3.8, Callao · Código Aduanero: 2810</div>
-            <div className="text-slate-300">Cámara frigorífica certificada SENASA y DIGESA</div>
-            <div className="pt-2 border-t border-slate-800 flex justify-between text-slate-400 text-[11px]">
-              <span>Contenedores de agencia en custodia: <strong className="text-cyan-400">18</strong></span>
-              <span className="text-emerald-400 font-medium">Autorizado SUNAT</span>
-            </div>
-          </div>
+          ))}
         </div>
       )}
-
     </div>
   );
 };

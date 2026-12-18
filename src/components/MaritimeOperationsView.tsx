@@ -1,20 +1,12 @@
-import React, { useState } from 'react';
-import { 
-  Ship, 
-  Anchor, 
-  Clock, 
-  ShieldCheck, 
-  AlertTriangle, 
-  Plus, 
-  Search, 
-  CheckCircle2, 
-  FileText, 
-  Compass, 
-  Calendar, 
-  MapPin, 
-  ArrowRight,
-  Sparkles,
-  Info
+import React, { useState, useEffect } from 'react';
+import {
+  Ship,
+  Anchor,
+  ShieldCheck,
+  Plus,
+  Search,
+  Info,
+  AlertTriangle
 } from 'lucide-react';
 import { Scale, Vessel, PortId } from '../types/maritime';
 
@@ -22,22 +14,24 @@ interface MaritimeOperationsViewProps {
   currentPort: PortId;
   scales: Scale[];
   vessels: Vessel[];
+  activeSubSection?: string;
   onSelectScale: (scale: Scale) => void;
   onOpenNewScaleModal: () => void;
   onUpdateScale: (updatedScale: Scale) => void;
 }
 
 export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
-  currentPort,
   scales,
   vessels,
+  activeSubSection,
   onSelectScale,
   onOpenNewScaleModal,
   onUpdateScale
 }) => {
-  const [subTab, setSubTab] = useState<'escalas' | 'arribos' | 'zarpes' | 'buques'>('escalas');
+  const [subTab, setSubTab] = useState<'buques' | 'arribos' | 'zarpes' | 'escalas'>('escalas');
   const [searchQuery, setSearchQuery] = useState('');
-  
+  const [inlineNotice, setInlineNotice] = useState<string | null>(null);
+
   // Interactive modal state for DICAPI Zarpe Authorization
   const [authorizingScale, setAuthorizingScale] = useState<Scale | null>(null);
   const [dicapiAuthNumber, setDicapiAuthNumber] = useState('');
@@ -47,6 +41,12 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
   const [confirmingArrivalScale, setConfirmingArrivalScale] = useState<Scale | null>(null);
   const [arrivalBerth, setArrivalBerth] = useState('Muelle Sur - Amarradero 1B');
   const [arrivalNoticeRef, setArrivalNoticeRef] = useState('DICAPI-ARR-2026-');
+
+  useEffect(() => {
+    if (activeSubSection === 'buques' || activeSubSection === 'arribos' || activeSubSection === 'zarpes' || activeSubSection === 'escalas') {
+      setSubTab(activeSubSection);
+    }
+  }, [activeSubSection]);
 
   const filteredScales = scales.filter(s => {
     if (searchQuery) {
@@ -72,6 +72,7 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
     onUpdateScale(updated);
     setAuthorizingScale(null);
     setDicapiAuthNumber('');
+    setInlineNotice(null);
   };
 
   const handleConfirmArrival = () => {
@@ -92,13 +93,14 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
 
   const handleConfirmZarpe = (scale: Scale) => {
     if (scale.dicapiDepartureAuth !== 'autorizado') {
-      alert('Regla Operativa DICAPI: No se puede confirmar el zarpe sin la autorización previa aprobada por la Capitanía de Puerto.');
+      setInlineNotice('Regla Operativa DICAPI: No se puede confirmar el zarpe sin la autorización previa aprobada por la Capitanía de Puerto.');
       return;
     }
     if (scale.sunatManifestOutStatus === 'observado') {
-      alert('Regla Operativa SUNAT: El manifiesto de salida se encuentra observado por aduanas.');
+      setInlineNotice('Regla Operativa SUNAT: El manifiesto de salida se encuentra observado por aduanas.');
       return;
     }
+    setInlineNotice(null);
     const updated: Scale = {
       ...scale,
       status: 'zarpada',
@@ -110,223 +112,236 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      
-      {/* View Header with Sub-Navigation */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-line">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>Operaciones Marítimas</span>
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span>02. Operaciones Marítimas</span>
             <span aria-hidden="true">·</span>
-            <span>DICAPI / APN / Terminales</span>
+            <span>Buques, Arribos, Zarpes y Escalas (DICAPI / APN)</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white mt-1 font-display">
-            Control de Escalas, Arribos y Zarpes
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-1 font-display">
+            Control de Escalas, Arribos, Zarpes y Padrón de Buques
           </h1>
         </div>
 
-        {/* Action Button */}
         <button
+          type="button"
           onClick={onOpenNewScaleModal}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold self-start md:self-auto transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold self-start md:self-auto transition-colors whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Registrar Arribo / Escala</span>
         </button>
       </div>
 
+      {inlineNotice && (
+        <div className="p-3.5 rounded-xl bg-warn-bg border border-warn-border text-warn-ink text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{inlineNotice}</span>
+          </div>
+          <button type="button" onClick={() => setInlineNotice(null)} className="underline text-[11px] shrink-0">
+            Entendido
+          </button>
+        </div>
+      )}
+
       {/* Sub-Tabs Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-lg">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-alt border border-line rounded-lg">
           <button
+            type="button"
+            onClick={() => setSubTab('buques')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              subTab === 'buques' ? 'bg-accent text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Buques ({vessels.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('arribos')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              subTab === 'arribos' ? 'bg-accent text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Arribos ({scales.filter(s => s.status !== 'zarpada').length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('zarpes')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              subTab === 'zarpes' ? 'bg-accent text-white shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Zarpes ({scales.filter(s => s.status === 'atracada' || s.status === 'en_operacion').length})
+          </button>
+          <button
+            type="button"
             onClick={() => setSubTab('escalas')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'escalas' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              subTab === 'escalas' ? 'bg-accent text-white shadow-xs' : 'text-ink-muted hover:text-ink'
             }`}
           >
             Escalas ({scales.length})
           </button>
-          <button
-            onClick={() => setSubTab('arribos')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'arribos' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Arribos & DICAPI ({scales.filter(s => s.status !== 'zarpada').length})
-          </button>
-          <button
-            onClick={() => setSubTab('zarpes')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'zarpes' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Zarpes & Salidas ({scales.filter(s => s.status === 'atracada' || s.status === 'en_operacion').length})
-          </button>
-          <button
-            onClick={() => setSubTab('buques')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              subTab === 'buques' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Padrón de Buques ({vessels.length})
-          </button>
         </div>
 
-        {/* Search Input */}
         <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
             placeholder="Buscar por buque, IMO, escala..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 w-full sm:w-64"
+            className="pl-9 pr-3 py-1.5 bg-surface border border-line rounded-lg text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent w-full sm:w-64"
           />
         </div>
       </div>
 
-      {/* SUBTAB 1: ESCALAS */}
+      {/* SUBTAB: ESCALAS */}
       {subTab === 'escalas' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3">
-            {filteredScales.map((scale) => (
-              <div 
-                key={scale.id}
-                className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-cyan-950/60 border border-cyan-800/50 flex items-center justify-center text-cyan-400 font-bold">
-                      <Ship className="w-5 h-5" />
+        <div className="grid grid-cols-1 gap-3">
+          {filteredScales.map((scale) => (
+            <div
+              key={scale.id}
+              className="p-4 rounded-xl bg-surface border border-line hover:border-line-strong transition-colors space-y-3"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-accent-soft border border-accent-border flex items-center justify-center text-accent-ink">
+                    <Ship className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-base text-ink font-display">{scale.vesselName}</span>
+                      <span className="text-xs font-mono text-accent-ink">{scale.scaleNumber}</span>
+                      <span className="text-[11px] font-mono text-ink-muted">· {scale.portName}</span>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-base text-white font-display">{scale.vesselName}</span>
-                        <span className="text-xs font-mono text-cyan-400">{scale.scaleNumber}</span>
-                        <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                          {scale.portName}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-400 mt-0.5">
-                        Línea: {scale.shippingLine} · IMO: <span className="font-mono">{scale.imo}</span>
-                      </div>
+                    <div className="text-xs text-ink-muted mt-0.5">
+                      Línea: {scale.shippingLine} · IMO: <span className="font-mono">{scale.imo}</span>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => onSelectScale(scale)}
+                    className="px-3 py-1.5 rounded-lg bg-surface-alt hover:bg-hover border border-line text-xs font-medium text-ink transition-colors"
+                  >
+                    Ver Expediente
+                  </button>
+                  {scale.status === 'programada' && (
                     <button
-                      onClick={() => onSelectScale(scale)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors"
+                      type="button"
+                      onClick={() => setConfirmingArrivalScale(scale)}
+                      className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-xs font-medium text-white transition-colors"
                     >
-                      Ver Expediente
+                      Confirmar Arribo
                     </button>
-                    {scale.status === 'programada' && (
-                      <button
-                        onClick={() => setConfirmingArrivalScale(scale)}
-                        className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-medium text-white transition-colors"
-                      >
-                        Confirmar Arribo
-                      </button>
-                    )}
-                    {(scale.status === 'atracada' || scale.status === 'en_operacion') && (
-                      <button
-                        onClick={() => setAuthorizingScale(scale)}
-                        className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-medium text-white transition-colors"
-                      >
-                        Autorización DICAPI
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-slate-800/70">
-                  <div>
-                    <span className="text-[11px] text-slate-400 block">Terminal Portuario</span>
-                    <span className="font-medium text-slate-200">{scale.terminal}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block">ETA / Arribo</span>
-                    <span className="font-mono text-slate-200">
-                      {new Date(scale.actualArrival || scale.eta).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block">ETD / Zarpe</span>
-                    <span className="font-mono text-slate-200">
-                      {new Date(scale.actualDeparture || scale.etd).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-400 block">Hitos & Tareas</span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-cyan-500 rounded-full" 
-                          style={{ width: `${(scale.tasksCompleted / scale.tasksTotal) * 100}%` }}
-                        />
-                      </div>
-                      <span className="font-mono text-[11px] text-slate-300">{scale.tasksCompleted}/{scale.tasksTotal}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* DICAPI and SUNAT Status Footer */}
-                <div className="pt-2 border-t border-slate-800/50 flex flex-wrap items-center justify-between text-[11px] text-slate-400">
-                  <div className="flex items-center gap-3">
-                    <span>Aviso DICAPI: <strong className={scale.dicapiArrivalNotice === 'autorizado' ? 'text-emerald-400' : 'text-amber-400'}>{scale.dicapiArrivalNotice}</strong></span>
-                    <span>Manifiesto SUNAT: <strong className={scale.sunatManifestInStatus === 'aceptado' ? 'text-emerald-400' : 'text-cyan-400'}>{scale.sunatManifestInStatus}</strong></span>
-                    <span>Zarpe DICAPI: <strong className={scale.dicapiDepartureAuth === 'autorizado' ? 'text-emerald-400' : 'text-slate-400'}>{scale.dicapiDepartureAuth}</strong></span>
-                  </div>
-                  <span className="font-mono text-slate-400">{scale.notes}</span>
+                  )}
+                  {(scale.status === 'atracada' || scale.status === 'en_operacion') && (
+                    <button
+                      type="button"
+                      onClick={() => setAuthorizingScale(scale)}
+                      className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-medium text-white transition-colors"
+                    >
+                      Autorización DICAPI
+                    </button>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-line">
+                <div>
+                  <span className="text-[11px] text-ink-muted block">Terminal Portuario</span>
+                  <span className="font-medium text-ink">{scale.terminal}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-ink-muted block">ETA / Arribo</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    {new Date(scale.actualArrival || scale.eta).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-ink-muted block">ETD / Zarpe</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    {new Date(scale.actualDeparture || scale.etd).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-ink-muted block">Hitos & Tareas</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="flex-1 h-2 bg-surface-alt rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-accent rounded-full"
+                        style={{ width: `${(scale.tasksCompleted / scale.tasksTotal) * 100}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[11px] text-ink-secondary tabular-nums">{scale.tasksCompleted}/{scale.tasksTotal}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>Aviso DICAPI: <strong className={scale.dicapiArrivalNotice === 'autorizado' ? 'text-ok-ink' : 'text-warn-ink'}>{scale.dicapiArrivalNotice}</strong></span>
+                  <span>Manifiesto SUNAT: <strong className={scale.sunatManifestInStatus === 'aceptado' ? 'text-ok-ink' : 'text-accent-ink'}>{scale.sunatManifestInStatus}</strong></span>
+                  <span>Zarpe DICAPI: <strong className={scale.dicapiDepartureAuth === 'autorizado' ? 'text-ok-ink' : 'text-ink-secondary'}>{scale.dicapiDepartureAuth}</strong></span>
+                </div>
+                <span className="text-ink-muted truncate max-w-md">{scale.notes}</span>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* SUBTAB 2: ARRIBOS Y AVISO DICAPI */}
+      {/* SUBTAB: ARRIBOS */}
       {subTab === 'arribos' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-300 flex items-start gap-3">
-            <Info className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-surface border border-line text-xs text-ink-secondary flex items-start gap-3">
+            <Info className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" />
             <div>
-              <strong className="text-white block font-semibold mb-0.5">Normativa DICAPI — Aviso de Arribo de Naves (HU-OPE-005 / HU-OPE-006)</strong>
-              El aviso de arribo debe transmitirse con anticipación a la Capitanía de Puerto respectiva con puerto de procedencia, ETA operacional y datos del armador. Al confirmar la llegada a rada o muelle, se genera el registro oficial de escala.
+              <strong className="text-ink block font-semibold mb-0.5">Normativa DICAPI — Programación y Confirmación de Arribos</strong>
+              El aviso de arribo debe transmitirse con anticipación a la Capitanía de Puerto con puerto de procedencia, ETA operacional y datos del armador.
             </div>
           </div>
 
-          <div className="divide-y divide-slate-800 rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+          <div className="divide-y divide-line rounded-xl bg-surface border border-line overflow-hidden">
             {scales.map((scale) => (
               <div key={scale.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white text-sm">{scale.vesselName}</span>
-                    <span className="font-mono text-slate-400">{scale.scaleNumber}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{scale.portName}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-ink text-sm">{scale.vesselName}</span>
+                    <span className="font-mono text-ink-muted">{scale.scaleNumber}</span>
+                    <span className="text-[11px] text-ink-muted">· {scale.portName}</span>
                   </div>
-                  <div className="text-slate-400 mt-1">
-                    Procedencia: <strong className="text-slate-200">{scale.originPort}</strong> · ETA: <span className="font-mono text-cyan-400">{new Date(scale.eta).toLocaleString('es-PE')}</span>
+                  <div className="text-ink-muted mt-1">
+                    Procedencia: <strong className="text-ink">{scale.originPort}</strong> · ETA: <span className="font-mono text-accent-ink tabular-nums">{new Date(scale.eta).toLocaleString('es-PE')}</span>
                   </div>
-                  <div className="text-slate-400 text-[11px] mt-0.5">
-                    Constancia DICAPI: <span className="font-mono text-slate-300">{scale.dicapiArrivalNoticeNumber || 'Pendiente de radicación'}</span>
+                  <div className="text-ink-muted text-[11px] mt-0.5">
+                    Constancia DICAPI: <span className="font-mono text-ink-secondary">{scale.dicapiArrivalNoticeNumber || 'Pendiente de radicación'}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <div className="text-right hidden sm:block">
-                    <div className="text-[11px] text-slate-400">Estado Arribo</div>
-                    <div className="font-semibold text-emerald-400 uppercase text-xs">{scale.status}</div>
+                    <div className="text-[11px] text-ink-muted">Estado Arribo</div>
+                    <div className="font-semibold text-ok-ink uppercase text-xs">{scale.status}</div>
                   </div>
 
                   {scale.status === 'programada' ? (
                     <button
+                      type="button"
                       onClick={() => setConfirmingArrivalScale(scale)}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium transition-colors"
+                      className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white font-medium transition-colors"
                     >
                       Confirmar Arribo Real
                     </button>
                   ) : (
-                    <span className="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 font-medium">
+                    <span className="px-3 py-1.5 rounded-lg bg-ok-bg border border-ok-border text-ok-ink font-medium">
                       Arribo Confirmado
                     </span>
                   )}
@@ -337,58 +352,60 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
         </div>
       )}
 
-      {/* SUBTAB 3: ZARPES Y AUTORIZACIÓN DICAPI */}
+      {/* SUBTAB: ZARPES */}
       {subTab === 'zarpes' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-300 flex items-start gap-3">
-            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-surface border border-line text-xs text-ink-secondary flex items-start gap-3">
+            <Info className="w-4 h-4 text-warn-ink shrink-0 mt-0.5" />
             <div>
-              <strong className="text-white block font-semibold mb-0.5">Regulación de Zarpe DICAPI & Manifiesto SUNAT (HU-OPE-008 / HU-OPE-009 / HU-OPE-010)</strong>
-              La autorización de zarpe la expide la Capitanía de Puerto una vez concluidas las faenas portuarias, verificados los calados de salida y sin observaciones en el manifiesto de salida de aduanas.
+              <strong className="text-ink block font-semibold mb-0.5">Programación de Zarpe y Autorizaciones DICAPI</strong>
+              La autorización de zarpe la expide la Capitanía de Puerto una vez concluidas las faenas portuarias y sin observaciones en el manifiesto de salida.
             </div>
           </div>
 
-          <div className="divide-y divide-slate-800 rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+          <div className="divide-y divide-line rounded-xl bg-surface border border-line overflow-hidden">
             {scales.filter(s => s.status !== 'programada').map((scale) => {
               const canConfirmZarpe = scale.dicapiDepartureAuth === 'autorizado' && scale.status !== 'zarpada';
-              
+
               return (
                 <div key={scale.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-sm">{scale.vesselName}</span>
-                      <span className="font-mono text-cyan-400">{scale.scaleNumber}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{scale.portName}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink text-sm">{scale.vesselName}</span>
+                      <span className="font-mono text-accent-ink">{scale.scaleNumber}</span>
+                      <span className="text-[11px] text-ink-muted">· {scale.portName}</span>
                     </div>
-                    <div className="text-slate-400 mt-1">
-                      Destino: <strong className="text-slate-200">{scale.nextPort}</strong> · ETD: <span className="font-mono text-slate-300">{new Date(scale.etd).toLocaleString('es-PE')}</span>
+                    <div className="text-ink-muted mt-1">
+                      Destino: <strong className="text-ink">{scale.nextPort}</strong> · ETD: <span className="font-mono text-ink-secondary tabular-nums">{new Date(scale.etd).toLocaleString('es-PE')}</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
-                      <span>Autorización DICAPI: <strong className={scale.dicapiDepartureAuth === 'autorizado' ? 'text-emerald-400' : 'text-amber-400'}>{scale.dicapiDepartureAuth}</strong> ({scale.dicapiDepartureAuthNumber || 'Sin número'})</span>
+                    <div className="text-[11px] text-ink-muted mt-0.5">
+                      Autorización DICAPI: <strong className={scale.dicapiDepartureAuth === 'autorizado' ? 'text-ok-ink' : 'text-warn-ink'}>{scale.dicapiDepartureAuth}</strong> ({scale.dicapiDepartureAuthNumber || 'Sin número'})
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {scale.status !== 'zarpada' && (
                       <button
+                        type="button"
                         onClick={() => setAuthorizingScale(scale)}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
+                        className="px-3 py-1.5 rounded-lg bg-surface-alt hover:bg-hover border border-line text-ink font-medium transition-colors"
                       >
                         Cargar DICAPI
                       </button>
                     )}
 
                     {scale.status === 'zarpada' ? (
-                      <span className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 font-medium">
+                      <span className="px-3 py-1.5 rounded-lg bg-surface-alt border border-line text-ink-muted font-medium">
                         Zarpado {scale.actualDeparture && `(${new Date(scale.actualDeparture).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })})`}
                       </span>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => handleConfirmZarpe(scale)}
                         className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                          canConfirmZarpe 
-                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white' 
-                            : 'bg-slate-800/80 text-slate-500 cursor-not-allowed'
+                          canConfirmZarpe
+                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            : 'bg-surface-alt border border-line text-ink-muted'
                         }`}
                         title={!canConfirmZarpe ? 'Requiere autorización DICAPI aprobada' : 'Confirmar salida de puerto'}
                       >
@@ -403,88 +420,84 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
         </div>
       )}
 
-      {/* SUBTAB 4: BUQUES */}
+      {/* SUBTAB: BUQUES */}
       {subTab === 'buques' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {vessels.map((ves) => (
-            <div key={ves.id} className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <div key={ves.id} className="p-4 rounded-xl bg-surface border border-line space-y-3">
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="font-bold text-white text-base font-display">{ves.name}</h3>
-                  <div className="text-xs font-mono text-cyan-400">IMO {ves.imo}</div>
+                  <h3 className="font-bold text-ink text-base font-display">{ves.name}</h3>
+                  <div className="text-xs font-mono text-accent-ink">IMO {ves.imo}</div>
                 </div>
-                <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">
-                  {ves.flag}
-                </span>
+                <span className="text-xs font-mono text-ink-muted">{ves.flag}</span>
               </div>
 
-              <div className="space-y-1 text-xs text-slate-300">
+              <div className="space-y-1 text-xs text-ink-secondary">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Tipo de nave:</span>
-                  <span className="font-medium text-white">{ves.type}</span>
+                  <span className="text-ink-muted">Tipo de nave:</span>
+                  <span className="font-medium text-ink">{ves.type}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Armador:</span>
-                  <span className="text-slate-200 truncate max-w-[170px]">{ves.shipowner}</span>
+                  <span className="text-ink-muted">Armador:</span>
+                  <span className="text-ink truncate max-w-[170px]">{ves.shipowner}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Línea Naviera:</span>
-                  <span className="text-slate-200 truncate max-w-[170px]">{ves.shippingLine}</span>
+                  <span className="text-ink-muted">Línea Naviera:</span>
+                  <span className="text-ink truncate max-w-[170px]">{ves.shippingLine}</span>
                 </div>
-                <div className="flex justify-between font-mono">
-                  <span className="text-slate-400">Eslora / Manga:</span>
+                <div className="flex justify-between font-mono tabular-nums">
+                  <span className="text-ink-muted font-sans">Eslora / Manga:</span>
                   <span>{ves.lengthOverallMeters}m / {ves.beamMeters}m</span>
                 </div>
-                <div className="flex justify-between font-mono">
-                  <span className="text-slate-400">Calado máx.:</span>
+                <div className="flex justify-between font-mono tabular-nums">
+                  <span className="text-ink-muted font-sans">Calado máx.:</span>
                   <span>{ves.draftMeters}m</span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+              <div className="pt-2 border-t border-line text-[11px] text-ink-muted flex items-center justify-between">
                 <span>Último puerto: {ves.lastPort}</span>
-                <span className="text-emerald-400 font-medium">Activo en padrón</span>
+                <span className="text-ok-ink font-medium">Activo en padrón</span>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* MODAL: REGISTRAR AUTORIZACIÓN DICAPI DE ZARPE */}
+      {/* MODAL: AUTORIZACIÓN DICAPI DE ZARPE */}
       {authorizingScale && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2 text-cyan-400 font-bold font-display text-base">
+        <div className="fixed inset-0 z-50 bg-backdrop backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface border border-line rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2 text-accent-ink font-bold font-display text-base">
               <ShieldCheck className="w-5 h-5" />
               <span>Autorización de Zarpe DICAPI</span>
             </div>
 
-            <p className="text-xs text-slate-300">
-              Registra la resolución o constancia de autorización emitida por la Capitanía de Puerto para la nave <strong>{authorizingScale.vesselName}</strong> (Escala: {authorizingScale.scaleNumber}).
+            <p className="text-xs text-ink-secondary">
+              Registra la resolución de autorización emitida por la Capitanía de Puerto para <strong className="text-ink">{authorizingScale.vesselName}</strong> ({authorizingScale.scaleNumber}).
             </p>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1">N° de Autorización DICAPI</label>
+                <label className="text-ink-muted block mb-1">N° de Autorización DICAPI</label>
                 <input
                   type="text"
                   placeholder="Ej: DICAPI-ZAR-2026-0418"
                   value={dicapiAuthNumber}
                   onChange={(e) => setDicapiAuthNumber(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono focus:border-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Resultado de Capitanía</label>
+                <label className="text-ink-muted block mb-1">Resultado de Capitanía</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setAuthResult('autorizado')}
                     className={`py-2 text-center rounded-lg border font-medium ${
-                      authResult === 'autorizado' 
-                        ? 'bg-emerald-950 border-emerald-500 text-emerald-300' 
-                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                      authResult === 'autorizado' ? 'bg-ok-bg border-ok-border text-ok-ink' : 'bg-inset border-line text-ink-muted'
                     }`}
                   >
                     Autorizado
@@ -493,9 +506,7 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
                     type="button"
                     onClick={() => setAuthResult('observado')}
                     className={`py-2 text-center rounded-lg border font-medium ${
-                      authResult === 'observado' 
-                        ? 'bg-amber-950 border-amber-500 text-amber-300' 
-                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                      authResult === 'observado' ? 'bg-warn-bg border-warn-border text-warn-ink' : 'bg-inset border-line text-ink-muted'
                     }`}
                   >
                     Observado
@@ -504,9 +515,7 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
                     type="button"
                     onClick={() => setAuthResult('denegado')}
                     className={`py-2 text-center rounded-lg border font-medium ${
-                      authResult === 'denegado' 
-                        ? 'bg-rose-950 border-rose-500 text-rose-300' 
-                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                      authResult === 'denegado' ? 'bg-err-bg border-err-border text-err-ink' : 'bg-inset border-line text-ink-muted'
                     }`}
                   >
                     Denegado
@@ -515,18 +524,18 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
               <button
                 type="button"
                 onClick={() => setAuthorizingScale(null)}
-                className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 text-xs"
+                className="px-3 py-1.5 rounded-lg text-ink-muted hover:text-ink text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleAuthorizeZarpe}
-                className="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold"
+                className="px-4 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold"
               >
                 Guardar Autorización
               </button>
@@ -537,52 +546,52 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
 
       {/* MODAL: CONFIRMAR ARRIBO REAL */}
       {confirmingArrivalScale && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2 text-cyan-400 font-bold font-display text-base">
+        <div className="fixed inset-0 z-50 bg-backdrop backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface border border-line rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2 text-accent-ink font-bold font-display text-base">
               <Anchor className="w-5 h-5" />
               <span>Confirmación de Arribo a Puerto</span>
             </div>
 
-            <p className="text-xs text-slate-300">
-              Confirmar la fecha y hora reales de arribo para la nave <strong>{confirmingArrivalScale.vesselName}</strong> en el puerto del <strong>{confirmingArrivalScale.portName}</strong>.
+            <p className="text-xs text-ink-secondary">
+              Confirmar la fecha y hora reales de arribo para <strong className="text-ink">{confirmingArrivalScale.vesselName}</strong> en <strong className="text-ink">{confirmingArrivalScale.portName}</strong>.
             </p>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1">Punto de Arribo / Muelle</label>
+                <label className="text-ink-muted block mb-1">Punto de Arribo / Muelle</label>
                 <input
                   type="text"
                   value={arrivalBerth}
                   onChange={(e) => setArrivalBerth(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink focus:border-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Referencia / Constancia de Aviso DICAPI</label>
+                <label className="text-ink-muted block mb-1">Referencia / Constancia de Aviso DICAPI</label>
                 <input
                   type="text"
                   placeholder="Ej: DICAPI-ARR-2026-0955"
                   value={arrivalNoticeRef}
                   onChange={(e) => setArrivalNoticeRef(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
               <button
                 type="button"
                 onClick={() => setConfirmingArrivalScale(null)}
-                className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 text-xs"
+                className="px-3 py-1.5 rounded-lg text-ink-muted hover:text-ink text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmArrival}
-                className="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold"
+                className="px-4 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold"
               >
                 Confirmar Arribo
               </button>
@@ -590,7 +599,6 @@ export const MaritimeOperationsView: React.FC<MaritimeOperationsViewProps> = ({
           </div>
         </div>
       )}
-
     </div>
   );
 };

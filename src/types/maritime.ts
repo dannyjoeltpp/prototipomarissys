@@ -1,3 +1,5 @@
+export type ThemeMode = 'light' | 'semi-light' | 'dark';
+
 export type PortId = 'callao' | 'paita' | 'matarani' | 'salaverry' | 'pisco' | 'chimbote' | 'ilo';
 
 export type UserRole = 

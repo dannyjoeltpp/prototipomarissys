@@ -1,6 +1,200 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant semi-light (&:where([data-theme="semi-light"], [data-theme="semi-light"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* --------------------------------------------------------------------------
+ * 3-Theme Semantic Token System:
+ *   1. dark       — Tema Actual (Deep Maritime Slate)
+ *   2. semi-light — Tema Semi Claro (Coastal Mist / Glare-Free Daylight)
+ *   3. light      — Tema Claro (Crisp White Daylight)
+ * -------------------------------------------------------------------------- */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --th-canvas: #020617;
+  --th-surface: #0f172a;
+  --th-surface-alt: #162033;
+  --th-inset: #070d1b;
+  --th-sidebar: #060c1a;
+  --th-header: rgba(2, 6, 23, 0.92);
+  --th-hover: #1e293b;
+  --th-line: #1e293b;
+  --th-line-strong: #334155;
+
+  --th-ink: #f8fafc;
+  --th-ink-secondary: #cbd5e1;
+  --th-ink-muted: #94a3b8;
+
+  --th-accent: #0891b2;
+  --th-accent-hover: #06b6d4;
+  --th-accent-soft: rgba(8, 51, 68, 0.65);
+  --th-accent-border: rgba(21, 94, 117, 0.65);
+  --th-accent-ink: #22d3ee;
+
+  --th-ok-bg: rgba(6, 78, 59, 0.45);
+  --th-ok-border: rgba(6, 95, 70, 0.7);
+  --th-ok-ink: #34d399;
+
+  --th-warn-bg: rgba(120, 53, 15, 0.42);
+  --th-warn-border: rgba(146, 64, 14, 0.7);
+  --th-warn-ink: #fbbf24;
+
+  --th-err-bg: rgba(136, 19, 55, 0.42);
+  --th-err-border: rgba(159, 18, 57, 0.7);
+  --th-err-ink: #fb7185;
+
+  --th-info-bg: rgba(30, 58, 138, 0.42);
+  --th-info-border: rgba(30, 64, 175, 0.7);
+  --th-info-ink: #60a5fa;
+
+  --th-indigo-bg: rgba(49, 46, 129, 0.45);
+  --th-indigo-border: rgba(67, 56, 202, 0.65);
+  --th-indigo-ink: #a5b4fc;
+
+  --th-backdrop: rgba(2, 6, 23, 0.80);
+  --th-scroll-thumb: rgba(148, 163, 184, 0.22);
+  --th-scroll-thumb-hover: rgba(148, 163, 184, 0.42);
+}
+
+:root[data-theme="semi-light"] {
+  color-scheme: light;
+  --th-canvas: #dce5ef;
+  --th-surface: #eef3f8;
+  --th-surface-alt: #d2deeb;
+  --th-inset: #e3ebf4;
+  --th-sidebar: #e5edf5;
+  --th-header: rgba(229, 237, 245, 0.94);
+  --th-hover: #d5e1ee;
+  --th-line: #bccad9;
+  --th-line-strong: #9ab0c7;
+
+  --th-ink: #0f172a;
+  --th-ink-secondary: #1e293b;
+  --th-ink-muted: #475569;
+
+  --th-accent: #0369a1;
+  --th-accent-hover: #075985;
+  --th-accent-soft: #cde3f4;
+  --th-accent-border: #7cb3dc;
+  --th-accent-ink: #0369a1;
+
+  --th-ok-bg: #d1fae5;
+  --th-ok-border: #6ee7b7;
+  --th-ok-ink: #065f46;
+
+  --th-warn-bg: #fef3c7;
+  --th-warn-border: #fcd34d;
+  --th-warn-ink: #92400e;
+
+  --th-err-bg: #ffe4e6;
+  --th-err-border: #fda4af;
+  --th-err-ink: #9f1239;
+
+  --th-info-bg: #dbeafe;
+  --th-info-border: #93c5fd;
+  --th-info-ink: #1e40af;
+
+  --th-indigo-bg: #e0e7ff;
+  --th-indigo-border: #a5b4fc;
+  --th-indigo-ink: #3730a3;
+
+  --th-backdrop: rgba(15, 23, 42, 0.55);
+  --th-scroll-thumb: rgba(71, 85, 105, 0.25);
+  --th-scroll-thumb-hover: rgba(71, 85, 105, 0.45);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --th-canvas: #f8fafc;
+  --th-surface: #ffffff;
+  --th-surface-alt: #f1f5f9;
+  --th-inset: #f8fafc;
+  --th-sidebar: #ffffff;
+  --th-header: rgba(255, 255, 255, 0.94);
+  --th-hover: #f1f5f9;
+  --th-line: #e2e8f0;
+  --th-line-strong: #cbd5e1;
+
+  --th-ink: #0f172a;
+  --th-ink-secondary: #334155;
+  --th-ink-muted: #64748b;
+
+  --th-accent: #0284c7;
+  --th-accent-hover: #0369a1;
+  --th-accent-soft: #e0f2fe;
+  --th-accent-border: #7dd3fc;
+  --th-accent-ink: #0369a1;
+
+  --th-ok-bg: #ecfdf5;
+  --th-ok-border: #a7f3d0;
+  --th-ok-ink: #047857;
+
+  --th-warn-bg: #fffbeb;
+  --th-warn-border: #fde68a;
+  --th-warn-ink: #b45309;
+
+  --th-err-bg: #fff1f2;
+  --th-err-border: #fecdd3;
+  --th-err-ink: #be123c;
+
+  --th-info-bg: #eff6ff;
+  --th-info-border: #bfdbfe;
+  --th-info-ink: #1d4ed8;
+
+  --th-indigo-bg: #eef2ff;
+  --th-indigo-border: #c7d2fe;
+  --th-indigo-ink: #4338ca;
+
+  --th-backdrop: rgba(15, 23, 42, 0.45);
+  --th-scroll-thumb: rgba(100, 116, 139, 0.22);
+  --th-scroll-thumb-hover: rgba(100, 116, 139, 0.42);
+}
+
+@theme inline {
+  --color-canvas: var(--th-canvas);
+  --color-surface: var(--th-surface);
+  --color-surface-alt: var(--th-surface-alt);
+  --color-inset: var(--th-inset);
+  --color-sidebar: var(--th-sidebar);
+  --color-header: var(--th-header);
+  --color-hover: var(--th-hover);
+  --color-line: var(--th-line);
+  --color-line-strong: var(--th-line-strong);
+
+  --color-ink: var(--th-ink);
+  --color-ink-secondary: var(--th-ink-secondary);
+  --color-ink-muted: var(--th-ink-muted);
+
+  --color-accent: var(--th-accent);
+  --color-accent-hover: var(--th-accent-hover);
+  --color-accent-soft: var(--th-accent-soft);
+  --color-accent-border: var(--th-accent-border);
+  --color-accent-ink: var(--th-accent-ink);
+
+  --color-ok-bg: var(--th-ok-bg);
+  --color-ok-border: var(--th-ok-border);
+  --color-ok-ink: var(--th-ok-ink);
+
+  --color-warn-bg: var(--th-warn-bg);
+  --color-warn-border: var(--th-warn-border);
+  --color-warn-ink: var(--th-warn-ink);
+
+  --color-err-bg: var(--th-err-bg);
+  --color-err-border: var(--th-err-border);
+  --color-err-ink: var(--th-err-ink);
+
+  --color-info-bg: var(--th-info-bg);
+  --color-info-border: var(--th-info-border);
+  --color-info-ink: var(--th-info-ink);
+
+  --color-indigo-bg: var(--th-indigo-bg);
+  --color-indigo-border: var(--th-indigo-border);
+  --color-indigo-ink: var(--th-indigo-ink);
+
+  --color-backdrop: var(--th-backdrop);
+}
 
 @layer base {
   :root {
@@ -11,6 +205,9 @@
 
   body {
     font-family: var(--font-body);
+    background-color: var(--th-canvas);
+    color: var(--th-ink);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -33,9 +230,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: var(--th-scroll-thumb);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: var(--th-scroll-thumb-hover);
 }

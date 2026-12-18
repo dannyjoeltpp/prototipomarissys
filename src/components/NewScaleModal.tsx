@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  Anchor, 
-  X, 
-  Calendar, 
-  MapPin, 
-  Ship, 
-  CheckCircle2, 
-  AlertTriangle 
-} from 'lucide-react';
+import { Anchor, X } from 'lucide-react';
 import { Scale, PortId, Vessel } from '../types/maritime';
 import { PORTS_CATALOG } from '../data/mockData';
 
@@ -27,8 +19,8 @@ export const NewScaleModal: React.FC<NewScaleModalProps> = ({
   const [selectedVesselId, setSelectedVesselId] = useState(vessels[0]?.id || '');
   const [port, setPort] = useState<PortId>('callao');
   const [terminal, setTerminal] = useState('DP World Callao (Muelle Sur)');
-  const [eta, setEta] = useState('2026-11-08T08:00');
-  const [etd, setEtd] = useState('2026-11-10T18:00');
+  const [eta, setEta] = useState('2026-12-20T08:00');
+  const [etd, setEtd] = useState('2026-12-22T18:00');
   const [originPort, setOriginPort] = useState('Guayaquil (ECGYE)');
   const [nextPort, setNextPort] = useState('San Antonio (CLSAI)');
   const [shippingLine, setShippingLine] = useState('MSC Mediterranean Shipping');
@@ -38,8 +30,8 @@ export const NewScaleModal: React.FC<NewScaleModalProps> = ({
 
   if (!isOpen) return null;
 
-  const activeVessel = vessels.find(v => v.id === selectedVesselId) || vessels[0];
-  const activePortObj = PORTS_CATALOG.find(p => p.id === port) || PORTS_CATALOG[0];
+  const activeVessel = vessels.find((v) => v.id === selectedVesselId) || vessels[0];
+  const activePortObj = PORTS_CATALOG.find((p) => p.id === port) || PORTS_CATALOG[0];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,35 +68,37 @@ export const NewScaleModal: React.FC<NewScaleModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-        
+    <div className="fixed inset-0 z-50 bg-backdrop backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface border border-line rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2 text-cyan-400 font-bold font-display text-base">
+        <div className="flex items-center justify-between pb-3 border-b border-line">
+          <div className="flex items-center gap-2 text-accent-ink font-bold font-display text-base">
             <Anchor className="w-5 h-5" />
             <span>Programación de Arribo / Nueva Escala</span>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-hover transition-colors"
+            aria-label="Cerrar"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          
           {/* Vessel Selection */}
           <div>
-            <label className="text-slate-400 block mb-1">Buque / Nave Representada</label>
+            <label className="text-ink-muted font-medium block mb-1">Buque / Nave Representada</label>
             <select
               value={selectedVesselId}
               onChange={(e) => {
                 setSelectedVesselId(e.target.value);
-                const found = vessels.find(v => v.id === e.target.value);
+                const found = vessels.find((v) => v.id === e.target.value);
                 if (found) setShippingLine(found.shippingLine);
               }}
-              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-medium focus:border-cyan-500 focus:outline-none"
+              className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-medium focus:border-accent-border focus:outline-none"
             >
-              {vessels.map(v => (
+              {vessels.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name} (IMO: {v.imo} - {v.flag})
                 </option>
@@ -113,86 +107,90 @@ export const NewScaleModal: React.FC<NewScaleModalProps> = ({
           </div>
 
           {/* Port and Terminal */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-slate-400 block mb-1">Puerto de Escala</label>
+              <label className="text-ink-muted font-medium block mb-1">Puerto de Escala</label>
               <select
                 value={port}
                 onChange={(e) => {
                   const p = e.target.value as PortId;
                   setPort(p);
-                  const pObj = PORTS_CATALOG.find(x => x.id === p);
+                  const pObj = PORTS_CATALOG.find((x) => x.id === p);
                   if (pObj && pObj.terminals.length > 0) {
                     setTerminal(pObj.terminals[0]);
                   }
                 }}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink focus:border-accent-border focus:outline-none"
               >
-                {PORTS_CATALOG.map(p => (
-                  <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
+                {PORTS_CATALOG.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Terminal Previsto</label>
+              <label className="text-ink-muted font-medium block mb-1">Terminal Previsto</label>
               <select
                 value={terminal}
                 onChange={(e) => setTerminal(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white truncate focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink truncate focus:border-accent-border focus:outline-none"
               >
-                {activePortObj.terminals.map(t => (
-                  <option key={t} value={t}>{t}</option>
+                {activePortObj.terminals.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
 
           {/* ETA & ETD */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-slate-400 block mb-1">ETA (Llegada Prevista)</label>
+              <label className="text-ink-muted font-medium block mb-1">ETA (Llegada Prevista)</label>
               <input
                 type="datetime-local"
                 value={eta}
                 onChange={(e) => setEta(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono focus:border-accent-border focus:outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">ETD (Zarpe Estimado)</label>
+              <label className="text-ink-muted font-medium block mb-1">ETD (Zarpe Estimado)</label>
               <input
                 type="datetime-local"
                 value={etd}
                 onChange={(e) => setEtd(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono focus:border-accent-border focus:outline-none"
                 required
               />
             </div>
           </div>
 
           {/* Origin & Next Port */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-slate-400 block mb-1">Puerto de Procedencia</label>
+              <label className="text-ink-muted font-medium block mb-1">Puerto de Procedencia</label>
               <input
                 type="text"
                 value={originPort}
                 onChange={(e) => setOriginPort(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink focus:border-accent-border focus:outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Siguiente Puerto Destino</label>
+              <label className="text-ink-muted font-medium block mb-1">Siguiente Puerto Destino</label>
               <input
                 type="text"
                 value={nextPort}
                 onChange={(e) => setNextPort(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white focus:border-cyan-500 focus:outline-none"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink focus:border-accent-border focus:outline-none"
                 required
               />
             </div>
@@ -201,53 +199,52 @@ export const NewScaleModal: React.FC<NewScaleModalProps> = ({
           {/* Container movements estimated */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-slate-400 block mb-1">Descarga Est. (Contenedores)</label>
+              <label className="text-ink-muted font-medium block mb-1">Descarga Est. (Contenedores)</label>
               <input
                 type="number"
                 value={containersIn}
                 onChange={(e) => setContainersIn(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono"
               />
             </div>
 
             <div>
-              <label className="text-slate-400 block mb-1">Embarque Est. (Contenedores)</label>
+              <label className="text-ink-muted font-medium block mb-1">Embarque Est. (Contenedores)</label>
               <input
                 type="number"
                 value={containersOut}
                 onChange={(e) => setContainersOut(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono"
+                className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-slate-400 block mb-1">Observaciones Operativas</label>
+            <label className="text-ink-muted font-medium block mb-1">Observaciones Operativas</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white"
+              className="w-full px-3 py-2 bg-inset border border-line rounded-lg text-ink"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200 text-xs font-medium"
+              className="px-4 py-2 rounded-lg text-ink-muted hover:text-ink hover:bg-hover text-xs font-medium transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-md shadow-cyan-500/20"
+              className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
             >
               Guardar y Programar Arribo
             </button>
           </div>
         </form>
-
       </div>
     </div>
   );
